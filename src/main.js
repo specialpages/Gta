@@ -25,7 +25,7 @@ function toggleAmbience(){
       noise.connect(low);low.connect(ambienceGain);noise.connect(wind);wind.connect(windGain);windGain.connect(ambienceGain);noise.start();
       ambienceStarted=true;
     }catch(error){console.warn('Ambience unavailable',error);ambienceButton.textContent='×';return;}
-  }else{ambienceOn=!ambienceOn;ambienceGain.gain.setTargetAtTime(ambienceOn?.22:0,ambienceContext.currentTime,.12);}
+  }else{ambienceOn=!ambienceOn;ambienceGain.gain.setTargetAtTime(ambienceOn ? 0.22 : 0,ambienceContext.currentTime,.12);}
   ambienceButton.classList.toggle('muted',!ambienceOn);ambienceButton.textContent=ambienceOn?'♫':'♪';
 }
 ambienceButton?.addEventListener('click',toggleAmbience);
