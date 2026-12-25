@@ -1,11 +1,29 @@
 import * as THREE from 'three';
 import {buildWorld} from './world.js';import {Player} from './player.js';import {Vehicle} from './vehicle.js';
+import {start as startKashmirAudio, beds as setKashmirBeds, mute as muteKashmirAudio} from '../original-source/audio.js';
 const canvas=document.querySelector('#scene'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,260);
 camera.position.set(0,5,12);scene.add(new THREE.HemisphereLight(0xe3efff,0x52534b,1.65));
 const sun=new THREE.DirectionalLight(0xffe5c1,2.7);sun.position.set(-22,35,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;sun.shadow.bias=-.00015;scene.add(sun);
-buildWorld(scene);const player=new Player(scene),car=new Vehicle(scene),keys=new Set(),clock=new THREE.Clock();let driving=false,yaw=0,pitch=.12,drag=false,lastX=0,lastY=0;
+buildWorld(scene);
+// Recovered Kashmir ambience module: procedural river and winter-wind sound beds.
+let ambienceStarted=false, ambienceOn=true;
+const ambienceButton=document.querySelector('#ambienceBtn');
+function toggleAmbience(){
+  if(!ambienceStarted){startKashmirAudio(false);ambienceStarted=true;setKashmirBeds({river:.42,gale:.28,fire:0,boil:0,ski:0,rain:0});}
+  else {ambienceOn=!ambienceOn;muteKashmirAudio(!ambienceOn);}
+  ambienceButton.classList.toggle('muted',!ambienceOn);
+  ambienceButton.textContent=ambienceOn?'♫':'♪';
+}
+ambienceButton.addEventListener('click',toggleAmbience);
+// Lightweight winter snowfall, tuned for mobile.
+const snowCount=850,snowPositions=new Float32Array(snowCount*3),snowSpeeds=new Float32Array(snowCount);
+for(let i=0;i<snowCount;i++){snowPositions[i*3]=(Math.random()-.5)*95;snowPositions[i*3+1]=Math.random()*34;snowPositions[i*3+2]=(Math.random()-.5)*95;snowSpeeds[i]=1.2+Math.random()*2.1;}
+const snowGeometry=new THREE.BufferGeometry();snowGeometry.setAttribute('position',new THREE.BufferAttribute(snowPositions,3));
+const snow=new THREE.Points(snowGeometry,new THREE.PointsMaterial({color:0xeaf4ff,size:.095,transparent:true,opacity:.78,depthWrite:false}));
+scene.add(snow);
+const player=new Player(scene),car=new Vehicle(scene),keys=new Set(),clock=new THREE.Clock();let driving=false,yaw=0,pitch=.12,drag=false,lastX=0,lastY=0;
 const $=s=>document.querySelector(s),ui={mode:$('#mode'),hint:$('#hint'),mobile:$('#mobileControls'),vehicle:$('#vehicleControls'),loading:$('#loading')};
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys.add(k);if(k==='e')toggleVehicle();});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key,down=e=>{e.preventDefault();keys.add(k);},up=e=>{e.preventDefault();keys.delete(k);};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up);});
@@ -15,6 +33,6 @@ canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||e.pointerT
 let tx=0,ty=0;canvas.addEventListener('touchstart',e=>{if(e.touches.length===1){tx=e.touches[0].clientX;ty=e.touches[0].clientY;}},{passive:true});canvas.addEventListener('touchmove',e=>{if(e.touches.length===1){const t=e.touches[0];yaw-=(t.clientX-tx)*.004;pitch=THREE.MathUtils.clamp(pitch+(t.clientY-ty)*.002,-.15,.55);tx=t.clientX;ty=t.clientY;}},{passive:true});
 $('#mapBtn').onclick=()=>$('#mapPanel').classList.toggle('hidden');$('#closeMap').onclick=()=>$('#mapPanel').classList.add('hidden');
 function cameraFollow(target,dt){const dist=driving?10:7.2,focus=target.clone().add(new THREE.Vector3(0,driving?1.25:1.45,0)),offset=new THREE.Vector3(Math.sin(yaw)*dist,2.2+pitch*5,Math.cos(yaw)*dist);camera.position.lerp(focus.clone().add(offset),1-Math.exp(-5*dt));camera.lookAt(focus);}
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(driving){car.update(dt,keys);cameraFollow(car.group.position,dt);}else{player.update(dt,keys,yaw);cameraFollow(player.group.position,dt);}renderer.render(scene,camera);}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(driving){car.update(dt,keys);cameraFollow(car.group.position,dt);}else{player.update(dt,keys,yaw);cameraFollow(player.group.position,dt);}const sp=snowGeometry.attributes.position;for(let i=0;i<snowCount;i++){const j=i*3;sp.array[j+1]-=snowSpeeds[i]*dt;sp.array[j]+=.16*dt;if(sp.array[j+1]<0){sp.array[j+1]=32;sp.array[j]=(Math.random()-.5)*95;sp.array[j+2]=(Math.random()-.5)*95;}}sp.needsUpdate=true;renderer.render(scene,camera);}
 animate();setTimeout(()=>ui.loading.classList.add('done'),1200);setInterval(()=>{$('#clock').textContent=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false});},10000);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));});
