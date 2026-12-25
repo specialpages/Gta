@@ -39,7 +39,7 @@ export class Player{
   if(input.has(' ')&&this.onGround){this.velocityY=5.1;this.onGround=false;}this.velocityY-=15*dt;this.group.position.y+=this.velocityY*dt;
   if(this.group.position.y<0){this.group.position.y=0;this.velocityY=0;this.onGround=true;}
   this.walkTime+=dt*(moving?this.speed*2.4:1);const swing=moving?Math.sin(this.walkTime)*.22:0;
-  this.parts.legL.rotation.x=-swing;this.parts.legR.rotation.x=swing;
+  this.parts['leg-1'].rotation.x=-swing;this.parts['leg1'].rotation.x=swing;
   this.parts.kangri.position.y=.92+(moving?Math.abs(Math.sin(this.walkTime*2))*.025:0);
  }
 }
