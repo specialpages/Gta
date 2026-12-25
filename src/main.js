@@ -1,22 +1,34 @@
 import * as THREE from 'three';
 import {buildWorld} from './world.js';import {Player} from './player.js';import {Vehicle} from './vehicle.js';
-import {start as startKashmirAudio, beds as setKashmirBeds, mute as muteKashmirAudio} from '../original-source/audio.js';
 const canvas=document.querySelector('#scene'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,260);
 camera.position.set(0,5,12);scene.add(new THREE.HemisphereLight(0xe3efff,0x52534b,1.65));
 const sun=new THREE.DirectionalLight(0xffe5c1,2.7);sun.position.set(-22,35,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;sun.shadow.bias=-.00015;scene.add(sun);
 buildWorld(scene);
-// Recovered Kashmir ambience module: procedural river and winter-wind sound beds.
-let ambienceStarted=false, ambienceOn=true;
+// Self-contained Kashmir river and winter-wind ambience.
+// Kept inside this entry module so it has no unresolved imports.
+let ambienceStarted=false, ambienceOn=true, ambienceContext=null, ambienceGain=null;
 const ambienceButton=document.querySelector('#ambienceBtn');
 function toggleAmbience(){
-  if(!ambienceStarted){startKashmirAudio(false);ambienceStarted=true;setKashmirBeds({river:.42,gale:.28,fire:0,boil:0,ski:0,rain:0});}
-  else {ambienceOn=!ambienceOn;muteKashmirAudio(!ambienceOn);}
-  ambienceButton.classList.toggle('muted',!ambienceOn);
-  ambienceButton.textContent=ambienceOn?'♫':'♪';
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){ambienceButton.textContent='×';return;}
+  if(!ambienceStarted){
+    try{
+      ambienceContext=new AC();ambienceGain=ambienceContext.createGain();ambienceGain.gain.value=.22;ambienceGain.connect(ambienceContext.destination);
+      const buffer=ambienceContext.createBuffer(1,ambienceContext.sampleRate*2,ambienceContext.sampleRate),data=buffer.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*.22;
+      const noise=ambienceContext.createBufferSource();noise.buffer=buffer;noise.loop=true;
+      const low=ambienceContext.createBiquadFilter();low.type='lowpass';low.frequency.value=430;
+      const wind=ambienceContext.createBiquadFilter();wind.type='bandpass';wind.frequency.value=260;wind.Q.value=.55;
+      const windGain=ambienceContext.createGain();windGain.gain.value=.42;
+      noise.connect(low);low.connect(ambienceGain);noise.connect(wind);wind.connect(windGain);windGain.connect(ambienceGain);noise.start();
+      ambienceStarted=true;
+    }catch(error){console.warn('Ambience unavailable',error);ambienceButton.textContent='×';return;}
+  }else{ambienceOn=!ambienceOn;ambienceGain.gain.setTargetAtTime(ambienceOn?.22:0,ambienceContext.currentTime,.12);}
+  ambienceButton.classList.toggle('muted',!ambienceOn);ambienceButton.textContent=ambienceOn?'♫':'♪';
 }
-ambienceButton.addEventListener('click',toggleAmbience);
+ambienceButton?.addEventListener('click',toggleAmbience);
 // Lightweight winter snowfall, tuned for mobile.
 const snowCount=850,snowPositions=new Float32Array(snowCount*3),snowSpeeds=new Float32Array(snowCount);
 for(let i=0;i<snowCount;i++){snowPositions[i*3]=(Math.random()-.5)*95;snowPositions[i*3+1]=Math.random()*34;snowPositions[i*3+2]=(Math.random()-.5)*95;snowSpeeds[i]=1.2+Math.random()*2.1;}
