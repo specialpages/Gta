@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 export class Player{
- constructor(scene){this.group=new THREE.Group();this.group.position.set(0,0,7);this.speed=0;this.walkTime=0;this.velocityY=0;this.onGround=true;this.parts={};this.buildAvatar();scene.add(this.group);}
+ constructor(scene){this.group=new THREE.Group();this.group.position.set(0,0,5);this.speed=0;this.walkTime=0;this.velocityY=0;this.onGround=true;this.parts={};this.buildAvatar();scene.add(this.group);}
  buildAvatar(){
   const coat=new THREE.MeshStandardMaterial({color:0x46565a,roughness:.95}),skin=new THREE.MeshStandardMaterial({color:0xb98567,roughness:.8}),dark=new THREE.MeshStandardMaterial({color:0x20272b,roughness:.9});
   const make=(n,g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;this.group.add(o);this.parts[n]=o;return o;};
