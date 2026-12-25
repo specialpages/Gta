@@ -31,3 +31,8 @@ Three.js ES modules from jsDelivr CDN, vanilla JavaScript and CSS, and GitHub Pa
 
 ## Performance
 The renderer caps pixel ratio at 1.5 for phones. Lower that value in src/main.js if a device struggles.
+
+
+## Recovered GTA Kashmir source
+
+A separate partial source recovery is stored in [`original-source/`](original-source/README.md). These modules are not wired into the live prototype yet. The recovered set is incomplete: imported dependencies, original entry HTML, 3D model/texture assets and some media are still missing. The live root game has intentionally been left unchanged until the recovered project can be completed and tested.
