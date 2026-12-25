@@ -23,8 +23,6 @@ export class Player{
    add('sole'+s,new THREE.BoxGeometry(.22,.035,.37),sole,s*.16,.045,-.06);
   }
   // Basket body and woven horizontal/vertical cane strips.
-  const basketGroup=add('kangri',new THREE.Group().constructor(),basket,0,.91,-.62);
-  basketGroup.geometry?.dispose?.();
   const bg=new THREE.Group();bg.position.set(0,.92,-.63);this.group.add(bg);this.parts.kangri=bg;
   const body=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(.16,0),new THREE.Vector2(.24,.12),new THREE.Vector2(.31,.42),new THREE.Vector2(.27,.58),new THREE.Vector2(.19,.65)],16),basket);body.castShadow=true;bg.add(body);
   for(let y=.1;y<.58;y+=.09){const rad=y<.42?.24+(y/.42)*.07:.31-(y-.42)*.3;const ring=new THREE.Mesh(new THREE.TorusGeometry(rad,.018,5,28),basketLight);ring.position.y=y;bg.add(ring);}
